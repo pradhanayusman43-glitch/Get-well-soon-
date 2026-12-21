@@ -36,7 +36,7 @@ body {
 }
 
 .small-text {
-    color: #a9c9ff;
+    color: #b7d1ff;
     font-family: Arial, sans-serif;
     letter-spacing: 7px;
     font-size: 11px;
@@ -53,7 +53,7 @@ h1 {
 
 @keyframes glow {
     from {
-        text-shadow: 0 0 10px #659cff;
+        text-shadow: 0 0 12px #659cff;
     }
     to {
         text-shadow:
@@ -64,7 +64,7 @@ h1 {
 
 .subtitle {
     font-family: Arial, sans-serif;
-    color: #c7d4e9;
+    color: #d1def4;
     font-size: 15px;
     line-height: 1.7;
     margin-bottom: 28px;
@@ -74,9 +74,11 @@ h1 {
     width: 100%;
     padding: 8px;
     background: #050914;
-    border: 1px solid #719eff77;
-    border-radius: 16px;
-    box-shadow: 0 0 35px #649cff30;
+    border: 1px solid #719eff;
+    border-radius: 18px;
+    box-shadow:
+        0 0 35px #649cff35,
+        0 0 80px #649cff12;
 }
 
 canvas {
@@ -84,31 +86,33 @@ canvas {
     height: auto;
     display: block;
     border-radius: 10px;
-    background: #03050a;
+    background: #030711;
 }
 
 .footer {
-    color: #9eacc4;
+    color: #b5c7e6;
     font: 11px Arial, sans-serif;
     letter-spacing: 3px;
-    margin-top: 20px;
+    margin-top: 22px;
 }
 
 button {
-    margin-top: 20px;
-    padding: 13px 28px;
-    border-radius: 30px;
-    border: 1px solid #9bbcff;
-    background: #172747;
+    margin-top: 25px;
+    padding: 15px 32px;
+    border-radius: 40px;
+    border: 2px solid #9bbcff;
+    background: #294775;
     color: white;
-    font-size: 13px;
+    font-size: 15px;
     cursor: pointer;
     transition: .3s;
+    box-shadow: 0 0 22px #649cff35;
 }
 
 button:hover {
-    background: #294775;
-    box-shadow: 0 0 20px #649cff70;
+    background: #41659b;
+    box-shadow: 0 0 30px #649cff80;
+    transform: translateY(-2px);
 }
 
 #video {
@@ -116,6 +120,7 @@ button:hover {
 }
 
 @media(max-width:600px) {
+
     body {
         padding: 20px 8px;
     }
@@ -126,6 +131,10 @@ button:hover {
 
     .subtitle {
         font-size: 13px;
+    }
+
+    .small-text {
+        letter-spacing: 5px;
     }
 }
 </style>
@@ -173,6 +182,7 @@ button:hover {
 
 const video = document.getElementById("video");
 const canvas = document.getElementById("ascii");
+
 const ctx = canvas.getContext("2d", {
     alpha: false
 });
@@ -182,22 +192,26 @@ const characters =
 
 let playing = false;
 let lastDraw = 0;
-let offscreen = document.createElement("canvas");
+
+const offscreen = document.createElement("canvas");
 
 const offCtx = offscreen.getContext("2d", {
     willReadFrequently: true
 });
 
-// HIGH RESOLUTION SETTINGS
+// ASCII RESOLUTION
 const MOBILE_COLUMNS = 120;
 const DESKTOP_COLUMNS = 220;
 
 function getColumns() {
+
     return window.innerWidth < 600
         ? MOBILE_COLUMNS
         : DESKTOP_COLUMNS;
+
 }
 
+// CANVAS RESIZING
 function resizeCanvas() {
 
     const width = Math.min(
@@ -205,15 +219,21 @@ function resizeCanvas() {
         canvas.parentElement.clientWidth - 20
     );
 
+    if (!video.videoWidth) return;
+
     const ratio =
         video.videoWidth / video.videoHeight;
 
     canvas.width = Math.floor(width * 2);
-    canvas.height = Math.floor(canvas.width / ratio);
+
+    canvas.height = Math.floor(
+        canvas.width / ratio
+    );
 
     drawASCII();
 }
 
+// BRIGHTNESS AND COLOUR ENHANCED ASCII
 function drawASCII() {
 
     if (video.readyState < 2) return;
@@ -221,6 +241,7 @@ function drawASCII() {
     const columns = getColumns();
 
     const cellWidth = canvas.width / columns;
+
     const cellHeight = cellWidth * 1.85;
 
     const rows = Math.ceil(
@@ -245,11 +266,45 @@ function drawASCII() {
         rows
     ).data;
 
-    ctx.fillStyle = "#03050a";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#030711";
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
 
     ctx.font = `${cellHeight * 0.88}px monospace`;
+
     ctx.textBaseline = "top";
+
+    // IMAGE ENHANCEMENT SETTINGS
+    const brightness = 1.35;
+    const contrast = 1.30;
+    const gamma = 0.72;
+
+    function enhance(value) {
+
+        let normalized = value / 255;
+
+        normalized = Math.pow(
+            normalized,
+            gamma
+        );
+
+        let result = normalized * 255;
+
+        result = (result - 128) * contrast + 128;
+
+        result *= brightness;
+
+        return Math.max(
+            0,
+            Math.min(255, result)
+        );
+
+    }
 
     for (let y = 0; y < rows; y++) {
 
@@ -258,11 +313,17 @@ function drawASCII() {
             const index =
                 (y * columns + x) * 4;
 
-            const r = pixels[index];
-            const g = pixels[index + 1];
-            const b = pixels[index + 2];
+            let r = pixels[index];
+            let g = pixels[index + 1];
+            let b = pixels[index + 2];
 
-            const brightness =
+            // ENHANCE RGB CHANNELS
+            r = enhance(r);
+            g = enhance(g);
+            b = enhance(b);
+
+            // PERCEIVED BRIGHTNESS
+            const luminance =
                 0.2126 * r +
                 0.7152 * g +
                 0.0722 * b;
@@ -270,37 +331,51 @@ function drawASCII() {
             const charIndex = Math.min(
                 characters.length - 1,
                 Math.floor(
-                    brightness / 256 * characters.length
+                    luminance / 256 *
+                    characters.length
                 )
             );
 
             const character =
                 characters[charIndex];
 
-            // Retain original video colours
+            // ORIGINAL COLOUR RELATIONSHIPS
             ctx.fillStyle =
-                `rgb(${r},${g},${b})`;
+                `rgb(
+                    ${Math.round(r)},
+                    ${Math.round(g)},
+                    ${Math.round(b)}
+                )`;
 
             ctx.fillText(
                 character,
                 x * cellWidth,
                 y * cellHeight
             );
+
         }
+
     }
+
 }
 
+// ANIMATION LOOP
 function animate(timestamp) {
 
-    // Approximately 22 FPS
+    // Around 22 FPS
     if (timestamp - lastDraw > 45) {
+
         drawASCII();
+
         lastDraw = timestamp;
+
     }
 
     requestAnimationFrame(animate);
+
 }
 
+// VIDEO READY
 video.addEventListener("loadeddata", () => {
 
     resizeCanvas();
@@ -308,28 +383,40 @@ video.addEventListener("loadeddata", () => {
     video.play().catch(() => {});
 
     if (!playing) {
+
         playing = true;
+
         requestAnimationFrame(animate);
+
     }
 
 });
 
+// RESIZE
 window.addEventListener("resize", () => {
 
     if (video.videoWidth) {
+
         resizeCanvas();
+
     }
 
 });
 
+// REPLAY
 function replayVideo() {
+
     video.currentTime = 0;
-    video.play();
+
+    video.play().catch(() => {});
+
 }
 
+// ERROR HANDLING
 video.addEventListener("error", () => {
 
     ctx.fillStyle = "white";
+
     ctx.font = "16px Arial";
 
     ctx.fillText(
