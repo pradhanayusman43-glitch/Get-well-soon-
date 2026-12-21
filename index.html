@@ -1,0 +1,346 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Get Well Soon 💙</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(
+        ellipse at top,
+        #172746,
+        #080d19 65%,
+        #02040a
+    );
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px 10px;
+    font-family: Georgia, serif;
+}
+
+.container {
+    width: 100%;
+    max-width: 1150px;
+    text-align: center;
+}
+
+.small-text {
+    color: #a9c9ff;
+    font-family: Arial, sans-serif;
+    letter-spacing: 7px;
+    font-size: 11px;
+    margin-bottom: 15px;
+}
+
+h1 {
+    font-size: clamp(42px, 8vw, 85px);
+    font-weight: normal;
+    margin: 0 0 15px;
+    color: #fff;
+    animation: glow 2s infinite alternate;
+}
+
+@keyframes glow {
+    from {
+        text-shadow: 0 0 10px #659cff;
+    }
+    to {
+        text-shadow:
+            0 0 30px #9ac8ff,
+            0 0 60px #659cff;
+    }
+}
+
+.subtitle {
+    font-family: Arial, sans-serif;
+    color: #c7d4e9;
+    font-size: 15px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+}
+
+.video-box {
+    width: 100%;
+    padding: 8px;
+    background: #050914;
+    border: 1px solid #719eff77;
+    border-radius: 16px;
+    box-shadow: 0 0 35px #649cff30;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 10px;
+    background: #03050a;
+}
+
+.footer {
+    color: #9eacc4;
+    font: 11px Arial, sans-serif;
+    letter-spacing: 3px;
+    margin-top: 20px;
+}
+
+button {
+    margin-top: 20px;
+    padding: 13px 28px;
+    border-radius: 30px;
+    border: 1px solid #9bbcff;
+    background: #172747;
+    color: white;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+button:hover {
+    background: #294775;
+    box-shadow: 0 0 20px #649cff70;
+}
+
+#video {
+    display: none;
+}
+
+@media(max-width:600px) {
+    body {
+        padding: 20px 8px;
+    }
+
+    .video-box {
+        padding: 5px;
+    }
+
+    .subtitle {
+        font-size: 13px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="small-text">
+        A LITTLE REMINDER
+    </div>
+
+    <h1>Get Well Soon 💙</h1>
+
+    <p class="subtitle">
+        Sending you warm thoughts, good vibes,
+        and a little reason to smile.
+    </p>
+
+    <div class="video-box">
+        <canvas id="ascii"></canvas>
+    </div>
+
+    <div class="footer">
+        MADE WITH CARE · ONE CHARACTER AT A TIME
+    </div>
+
+    <button onclick="replayVideo()">
+        ↻ Replay Animation
+    </button>
+
+</div>
+
+<video
+    id="video"
+    src="video.mp4"
+    muted
+    loop
+    playsinline
+    preload="auto">
+</video>
+
+<script>
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("ascii");
+const ctx = canvas.getContext("2d", {
+    alpha: false
+});
+
+const characters =
+" .'`^\",:;Il!i~+_-?][}{1)(|\\/*tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+
+let playing = false;
+let lastDraw = 0;
+let offscreen = document.createElement("canvas");
+
+const offCtx = offscreen.getContext("2d", {
+    willReadFrequently: true
+});
+
+// HIGH RESOLUTION SETTINGS
+const MOBILE_COLUMNS = 120;
+const DESKTOP_COLUMNS = 220;
+
+function getColumns() {
+    return window.innerWidth < 600
+        ? MOBILE_COLUMNS
+        : DESKTOP_COLUMNS;
+}
+
+function resizeCanvas() {
+
+    const width = Math.min(
+        1100,
+        canvas.parentElement.clientWidth - 20
+    );
+
+    const ratio =
+        video.videoWidth / video.videoHeight;
+
+    canvas.width = Math.floor(width * 2);
+    canvas.height = Math.floor(canvas.width / ratio);
+
+    drawASCII();
+}
+
+function drawASCII() {
+
+    if (video.readyState < 2) return;
+
+    const columns = getColumns();
+
+    const cellWidth = canvas.width / columns;
+    const cellHeight = cellWidth * 1.85;
+
+    const rows = Math.ceil(
+        canvas.height / cellHeight
+    );
+
+    offscreen.width = columns;
+    offscreen.height = rows;
+
+    offCtx.drawImage(
+        video,
+        0,
+        0,
+        columns,
+        rows
+    );
+
+    const pixels = offCtx.getImageData(
+        0,
+        0,
+        columns,
+        rows
+    ).data;
+
+    ctx.fillStyle = "#03050a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.font = `${cellHeight * 0.88}px monospace`;
+    ctx.textBaseline = "top";
+
+    for (let y = 0; y < rows; y++) {
+
+        for (let x = 0; x < columns; x++) {
+
+            const index =
+                (y * columns + x) * 4;
+
+            const r = pixels[index];
+            const g = pixels[index + 1];
+            const b = pixels[index + 2];
+
+            const brightness =
+                0.2126 * r +
+                0.7152 * g +
+                0.0722 * b;
+
+            const charIndex = Math.min(
+                characters.length - 1,
+                Math.floor(
+                    brightness / 256 * characters.length
+                )
+            );
+
+            const character =
+                characters[charIndex];
+
+            // Retain original video colours
+            ctx.fillStyle =
+                `rgb(${r},${g},${b})`;
+
+            ctx.fillText(
+                character,
+                x * cellWidth,
+                y * cellHeight
+            );
+        }
+    }
+}
+
+function animate(timestamp) {
+
+    // Approximately 22 FPS
+    if (timestamp - lastDraw > 45) {
+        drawASCII();
+        lastDraw = timestamp;
+    }
+
+    requestAnimationFrame(animate);
+}
+
+video.addEventListener("loadeddata", () => {
+
+    resizeCanvas();
+
+    video.play().catch(() => {});
+
+    if (!playing) {
+        playing = true;
+        requestAnimationFrame(animate);
+    }
+
+});
+
+window.addEventListener("resize", () => {
+
+    if (video.videoWidth) {
+        resizeCanvas();
+    }
+
+});
+
+function replayVideo() {
+    video.currentTime = 0;
+    video.play();
+}
+
+video.addEventListener("error", () => {
+
+    ctx.fillStyle = "white";
+    ctx.font = "16px Arial";
+
+    ctx.fillText(
+        "Unable to load video.mp4",
+        20,
+        40
+    );
+
+});
+
+</script>
+
+</body>
+</html>
